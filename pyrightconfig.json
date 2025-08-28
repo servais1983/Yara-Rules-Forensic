@@ -1,0 +1,26 @@
+{
+    "include": [
+        "cortex_xdr_scripts",
+        "velociraptor_artifacts",
+        "config"
+    ],
+    "exclude": [
+        "**/node_modules",
+        "**/__pycache__",
+        "**/.*"
+    ],
+    "ignore": [],
+    "defineConstant": {},
+    "typeCheckingMode": "basic",
+    "useLibraryCodeForTypes": true,
+    "autoImportCompletions": true,
+    "autoSearchPaths": true,
+    "extraPaths": [
+        "C:\\Users\\stser\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages"
+    ],
+    "stubPath": "./typings",
+    "venvPath": ".",
+    "venv": "venv",
+    "pythonVersion": "3.12",
+    "pythonPlatform": "Windows"
+}

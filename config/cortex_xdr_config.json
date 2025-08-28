@@ -1,0 +1,284 @@
+{
+  "cortex_xdr": {
+    "api_key": "your-api-key-here",
+    "fqdn": "your-cortex-fqdn.com",
+    "verify_ssl": true,
+    "timeout": 30,
+    "retry_attempts": 3,
+    "retry_delay": 5
+  },
+  "yara_rules": {
+    "compiled_path": "forensic_rules/compiled/",
+    "update_frequency": "daily",
+    "auto_deploy": true,
+    "deployment_timeout": 300,
+    "validation_enabled": true,
+    "backup_enabled": true,
+    "backup_retention_days": 30
+  },
+  "scan_policies": {
+    "forensic_advanced": {
+      "name": "Forensic_Yara_Advanced",
+      "description": "Règles Yara forensiques professionnelles",
+      "enabled": true,
+      "scan_settings": {
+        "scan_memory": true,
+        "scan_files": true,
+        "real_time_protection": true,
+        "scheduled_scan": {
+          "frequency": "daily",
+          "time": "02:00",
+          "full_scan_weekly": true
+        },
+        "scan_limits": {
+          "max_file_size": 52428800,
+          "max_scan_time": 300,
+          "max_concurrent_scans": 10
+        }
+      },
+      "target_criteria": {
+        "os_types": ["windows", "linux", "macos"],
+        "endpoint_groups": ["production", "development", "testing"],
+        "exclusions": [
+          "C:\\Windows\\System32\\*.exe",
+          "C:\\Windows\\SysWOW64\\*.exe",
+          "/usr/bin/*",
+          "/System/Library/*",
+          "*.tmp",
+          "*.log",
+          "*.cache"
+        ]
+      },
+      "response_actions": {
+        "auto_quarantine": true,
+        "alert_severity": "high",
+        "create_incident": true,
+        "custom_script_execution": {
+          "enabled": true,
+          "script_path": "/scripts/yara_response.ps1",
+          "timeout": 300
+        },
+        "notification": {
+          "email": {
+            "enabled": false,
+            "recipients": ["soc@company.com"],
+            "template": "yara_detection_alert"
+          },
+          "webhook": {
+            "enabled": true,
+            "url": "https://your-siem/api/cortex-alerts",
+            "headers": {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer your-webhook-token"
+            }
+          }
+        }
+      }
+    }
+  },
+  "behavioral_rules": {
+    "yara_correlation": {
+      "name": "Yara_Critical_Detection_Correlation",
+      "description": "Corrélation des détections Yara critiques avec comportement",
+      "severity": "high",
+      "enabled": true,
+      "mitre_techniques": ["T1055", "T1027", "T1041", "T1071"],
+      "conditions": {
+        "and": [
+          {
+            "event_type": "yara_detection",
+            "rule_name": {
+              "contains": ["APT", "Bootkit", "Process_Hollowing", "Critical"]
+            }
+          },
+          {
+            "or": [
+              {
+                "process_creation": {
+                  "parent_process": "explorer.exe",
+                  "time_window": 300
+                }
+              },
+              {
+                "network_connection": {
+                  "destination_port": [80, 443, 53, 8080],
+                  "time_window": 300
+                }
+              },
+              {
+                "registry_modification": {
+                  "key_path": {
+                    "contains": "Run"
+                  },
+                  "time_window": 600
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "actions": {
+        "isolate_endpoint": true,
+        "kill_process": true,
+        "collect_artifacts": [
+          "memory_dump",
+          "process_tree",
+          "network_connections",
+          "registry_changes"
+        ],
+        "notify_soc": true,
+        "create_incident": true
+      }
+    }
+  },
+  "analytics": {
+    "ml_models": {
+      "anomaly_detection": {
+        "enabled": true,
+        "sensitivity": "high",
+        "baseline_period": 30,
+        "update_frequency": "daily"
+      },
+      "threat_hunting": {
+        "enabled": true,
+        "correlation_rules": [
+          "yara_detection_clustering",
+          "temporal_pattern_analysis",
+          "cross_endpoint_correlation",
+          "behavioral_anomaly_detection"
+        ],
+        "hunting_frequency": "hourly"
+      }
+    },
+    "custom_indicators": {
+      "yara_rule_metadata": true,
+      "file_entropy_analysis": true,
+      "behavioral_scoring": true,
+      "threat_intelligence_correlation": true
+    },
+    "reporting": {
+      "daily_reports": true,
+      "weekly_analytics": true,
+      "monthly_trends": true,
+      "custom_dashboards": true
+    }
+  },
+  "threat_intelligence": {
+    "enabled": true,
+    "sources": {
+      "virustotal": {
+        "enabled": true,
+        "api_key": "your-vt-api-key",
+        "rate_limit": 4
+      },
+      "abuseipdb": {
+        "enabled": true,
+        "api_key": "your-abuseipdb-api-key",
+        "rate_limit": 2
+      },
+      "alienvault_otx": {
+        "enabled": true,
+        "api_key": "your-otx-api-key",
+        "rate_limit": 5
+      }
+    },
+    "correlation": {
+      "auto_enrichment": true,
+      "confidence_threshold": 0.7,
+      "update_frequency": "hourly"
+    }
+  },
+  "monitoring": {
+    "metrics": {
+      "enabled": true,
+      "collection_interval": 60,
+      "retention_days": 90
+    },
+    "alerts": {
+      "critical_detection": {
+        "threshold": 1,
+        "action": "immediate_response",
+        "notification": true
+      },
+      "high_volume": {
+        "threshold": 100,
+        "action": "investigation",
+        "notification": true
+      },
+      "performance_degradation": {
+        "threshold": 300,
+        "action": "optimization",
+        "notification": true
+      },
+      "rule_failure": {
+        "threshold": 1,
+        "action": "investigation",
+        "notification": true
+      }
+    },
+    "health_checks": {
+      "enabled": true,
+      "check_interval": 300,
+      "endpoints": [
+        "api_connectivity",
+        "rule_deployment_status",
+        "scan_performance",
+        "storage_usage"
+      ]
+    }
+  },
+  "logging": {
+    "level": "INFO",
+    "file_path": "/var/log/cortex-xdr/yara-integration.log",
+    "max_size": 104857600,
+    "max_age": 30,
+    "max_backups": 10,
+    "format": "json"
+  },
+  "security": {
+    "encryption": {
+      "enabled": true,
+      "algorithm": "AES-256",
+      "key_rotation": "monthly"
+    },
+    "authentication": {
+      "api_key_rotation": "quarterly",
+      "session_timeout": 3600,
+      "max_failed_attempts": 5
+    },
+    "audit": {
+      "enabled": true,
+      "log_file": "/var/log/cortex-xdr/audit.log",
+      "retention_days": 365
+    }
+  },
+  "performance": {
+    "optimization": {
+      "rule_compilation": "parallel",
+      "scan_chunking": true,
+      "cache_enabled": true,
+      "cache_size": 1073741824
+    },
+    "scaling": {
+      "auto_scaling": true,
+      "max_workers": 20,
+      "load_balancing": true
+    },
+    "resource_limits": {
+      "max_memory_percent": 80,
+      "max_cpu_percent": 90,
+      "max_disk_usage": 85
+    }
+  },
+  "backup": {
+    "enabled": true,
+    "frequency": "daily",
+    "retention_days": 30,
+    "compression": true,
+    "encryption": true,
+    "storage": {
+      "type": "local",
+      "path": "/opt/cortex-xdr/backups/"
+    }
+  }
+}

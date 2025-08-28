@@ -1,0 +1,82 @@
+name: Custom.Forensic.YaraScan.Advanced
+description: |
+  Scan Yara forensique optimisé avec corrélation multi-sources
+  et priorisation intelligente des cibles.
+
+parameters:
+  - name: YaraUrl
+    default: https://your-repo/forensic_rules/compiled/forensic_rules.yarac
+    description: URL des règles Yara compilées
+  - name: TargetGlob
+    default: C:\Users\**\*.{exe,dll,sys,scr}
+    description: Cibles de scan prioritaires
+  - name: MaxFileSize
+    default: "50000000"  # 50MB
+    description: Taille max des fichiers à scanner
+  - name: EnableDeepScan
+    type: bool
+    default: false
+    description: Activer le scan profond (impact performance)
+
+sources:
+  - query: |
+      -- Téléchargement et mise en cache des règles
+      LET yara_rules <= http_client(url=YaraUrl, 
+                                   headers=dict(`User-Agent`="Velociraptor-Forensic"))
+      
+      -- Identification des cibles prioritaires
+      LET priority_targets <= SELECT OSPath, Size, 
+                             ModTime, Mtime.Unix as timestamp
+      FROM glob(globs=TargetGlob)
+      WHERE Size < atoi(string=MaxFileSize)
+        AND NOT OSPath =~ '''(?i)(system32|syswow64)\\[^\\]*\.exe$'''
+      ORDER BY timestamp DESC
+      
+      -- Scan Yara avec métadonnées enrichies
+      LET yara_results <= SELECT OSPath, Rule, Tags, Meta, 
+                                String.Name as StringName,
+                                String.Offset as StringOffset,
+                                hash(path=OSPath, hashselect="MD5") as MD5,
+                                hash(path=OSPath, hashselect="SHA256") as SHA256,
+                                stat(filename=OSPath) as FileInfo
+      FROM yara(rules=yara_rules.Content, 
+               files=priority_targets.OSPath,
+               key="A")
+      WHERE Rule
+      
+      -- Enrichissement avec contexte système
+      LET enriched_results <= SELECT *,
+                                   timestamp() as ScanTime,
+                                   environ(var="COMPUTERNAME") as Hostname,
+                                   environ(var="USERNAME") as ScanUser,
+                                   if(condition=FileInfo.IsDir=false,
+                                      then=pe(filename=OSPath),
+                                      else=null) as PEInfo
+      FROM yara_results
+      
+      -- Corrélation avec processus actifs
+      LET process_correlation <= SELECT enriched_results.*,
+                                       pslist.Pid as ActivePid,
+                                       pslist.Name as ProcessName,
+                                       pslist.CommandLine
+      FROM enriched_results
+      LEFT JOIN pslist() as pslist
+      ON basename(path=enriched_results.OSPath) = pslist.Name
+      
+      -- Priorisation des alertes
+      SELECT *,
+             CASE 
+               WHEN Rule =~ "APT|Bootkit|Critical" THEN "CRITICAL"
+               WHEN Rule =~ "Polymorphic|DNS_Tunneling|Fileless" THEN "HIGH"
+               WHEN Rule =~ "Persistence|Anti_Debug|VM_Evasion" THEN "MEDIUM"
+               ELSE "LOW"
+             END as Priority,
+             
+             CASE 
+               WHEN ActivePid THEN "RUNNING"
+               WHEN timestamp > (now() - 3600) THEN "RECENT"
+               ELSE "HISTORICAL"
+             END as Status
+             
+      FROM process_correlation
+      ORDER BY Priority, Status, ScanTime DESC

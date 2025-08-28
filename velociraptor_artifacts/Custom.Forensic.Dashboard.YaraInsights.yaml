@@ -1,0 +1,31 @@
+name: Custom.Forensic.Dashboard.YaraInsights
+description: Dashboard temps réel pour monitoring Yara
+
+sources:
+  - query: |
+      -- Métriques globales
+      LET detection_stats <= SELECT 
+        count() as TotalDetections,
+        count(items=Priority="CRITICAL") as CriticalCount,
+        count(items=Priority="HIGH") as HighCount,
+        count(items=Status="RUNNING") as ActiveThreats,
+        max(item=ScanTime) as LastScan
+      FROM source(artifact="Custom.Forensic.YaraScan.Advanced")
+      
+      -- Top des règles déclenchées
+      LET top_rules <= SELECT Rule, count() as HitCount
+      FROM source(artifact="Custom.Forensic.YaraScan.Advanced")
+      GROUP BY Rule
+      ORDER BY HitCount DESC
+      LIMIT 10
+      
+      -- Tendances temporelles
+      LET time_trends <= SELECT 
+        timestamp(epoch=ScanTime) as Hour,
+        count() as DetectionsPerHour
+      FROM source(artifact="Custom.Forensic.YaraScan.Advanced")
+      GROUP BY Hour
+      ORDER BY Hour DESC
+      LIMIT 24
+      
+      SELECT detection_stats, top_rules, time_trends

@@ -1,0 +1,214 @@
+# Configuration Velociraptor pour l'intégration Yara
+# Auteur: Forensic Team
+# Version: 1.0
+
+# Configuration du serveur
+server:
+  bind_address: "0.0.0.0"
+  bind_port: 8889
+  
+  # Configuration SSL/TLS
+  use_self_signed_ssl: false
+  certificate: "/etc/velociraptor/server.crt"
+  private_key: "/etc/velociraptor/server.key"
+  
+  # Configuration de la base de données
+  datastore:
+    implementation: "FileBaseDataStore"
+    location: "/opt/velociraptor/data"
+    
+  # Configuration du cache
+  cache:
+    implementation: "FileBaseDataStore"
+    location: "/opt/velociraptor/cache"
+
+# Configuration de l'interface graphique
+gui:
+  bind_address: "0.0.0.0"
+  bind_port: 8889
+  
+  # Configuration d'authentification
+  authentication:
+    type: "Basic"
+    oauth_client_id: ""
+    oauth_client_secret: ""
+    
+  # Configuration des sessions
+  session_timeout: 3600  # 1 heure
+  max_session_timeout: 86400  # 24 heures
+
+# Configuration des clients
+client:
+  server_urls:
+    - "https://velociraptor-server:8889/"
+    
+  # Configuration de la communication
+  max_upload_size: 1073741824  # 1GB
+  max_memory: 1073741824  # 1GB
+  
+  # Configuration des timeouts
+  connection_timeout: 300
+  read_timeout: 300
+  write_timeout: 300
+
+# Configuration du logging
+logging:
+  level: "INFO"
+  
+  # Configuration des fichiers de log
+  filename: "/var/log/velociraptor/server.log"
+  max_size: 104857600  # 100MB
+  max_age: 30  # 30 jours
+  max_backups: 10
+  
+  # Configuration du format
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# Configuration des artefacts
+artifacts:
+  # Chemin vers les artefacts personnalisés
+  - path: "velociraptor_artifacts/"
+    recursive: true
+    
+  # Configuration du cache des artefacts
+  cache_timeout: 3600  # 1 heure
+  
+  # Configuration des exclusions
+  exclude_globs:
+    - "**/temp/**"
+    - "**/tmp/**"
+    - "**/.git/**"
+    - "**/node_modules/**"
+
+# Configuration du monitoring
+monitoring:
+  # Configuration des métriques
+  bind_address: "0.0.0.0"
+  bind_port: 9090
+  
+  # Configuration des alertes
+  alerts:
+    - name: "yara_critical_detection"
+      condition: "yara_detection_severity == 'CRITICAL'"
+      action: "immediate_response"
+      
+    - name: "high_volume_detections"
+      condition: "yara_detection_count > 100"
+      action: "investigation"
+
+# Configuration de l'intégration Yara
+yara:
+  # Chemin vers les règles compilées
+  compiled_rules_path: "forensic_rules/compiled/"
+  
+  # Configuration du cache des règles
+  cache_rules: true
+  cache_timeout: 3600  # 1 heure
+  
+  # Configuration des exclusions
+  exclude_patterns:
+    - "C:\\Windows\\System32\\*.exe"
+    - "/usr/bin/*"
+    - "/System/Library/*"
+    
+  # Configuration des limites
+  max_file_size: 52428800  # 50MB
+  max_scan_time: 300  # 5 minutes
+
+# Configuration de la réponse automatisée
+automated_response:
+  # Activation de la réponse automatisée
+  enabled: true
+  
+  # Configuration des actions
+  actions:
+    - name: "quarantine_file"
+      condition: "yara_severity == 'CRITICAL'"
+      enabled: true
+      
+    - name: "collect_memory_dump"
+      condition: "process_active == true"
+      enabled: true
+      
+    - name: "isolate_endpoint"
+      condition: "yara_severity == 'CRITICAL'"
+      enabled: false  # Désactivé par défaut
+      
+  # Configuration des notifications
+  notifications:
+    - type: "webhook"
+      url: "https://your-siem/api/alerts"
+      enabled: true
+      
+    - type: "email"
+      smtp_server: "smtp.company.com"
+      smtp_port: 587
+      enabled: false
+
+# Configuration de la sécurité
+security:
+  # Configuration des certificats
+  ca_certificate: "/etc/velociraptor/ca.crt"
+  
+  # Configuration des permissions
+  permissions:
+    - name: "yara_scan"
+      roles: ["analyst", "admin"]
+      
+    - name: "automated_response"
+      roles: ["admin"]
+      
+  # Configuration de l'audit
+  audit:
+    enabled: true
+    log_file: "/var/log/velociraptor/audit.log"
+
+# Configuration des performances
+performance:
+  # Configuration du pool de workers
+  worker_pool_size: 10
+  
+  # Configuration de la mémoire
+  max_memory_percent: 80
+  
+  # Configuration du cache
+  cache_size: 1073741824  # 1GB
+  
+  # Configuration des timeouts
+  default_timeout: 300
+  long_running_timeout: 3600
+
+# Configuration du réseau
+network:
+  # Configuration de la compression
+  compression: true
+  
+  # Configuration des chunks
+  chunk_size: 1048576  # 1MB
+  
+  # Configuration des connexions concurrentes
+  max_concurrent_uploads: 10
+  
+  # Configuration des timeouts réseau
+  connection_timeout: 30
+  read_timeout: 300
+  write_timeout: 300
+
+# Configuration des sauvegardes
+backup:
+  # Activation des sauvegardes
+  enabled: true
+  
+  # Configuration de la fréquence
+  frequency: "daily"
+  
+  # Configuration de la rétention
+  retention_days: 30
+  
+  # Configuration du stockage
+  storage:
+    type: "local"
+    path: "/opt/velociraptor/backups/"
+    
+  # Configuration de la compression
+  compression: true

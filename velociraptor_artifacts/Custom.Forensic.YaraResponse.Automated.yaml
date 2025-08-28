@@ -1,0 +1,59 @@
+name: Custom.Forensic.YaraResponse.Automated
+description: |
+  Réponse automatisée aux détections Yara critiques
+  avec isolation et collecte d'artefacts.
+
+parameters:
+  - name: AutoIsolate
+    type: bool
+    default: false
+    description: Isolation automatique des binaires critiques
+  - name: CollectMemoryDump
+    type: bool  
+    default: true
+    description: Collecte du dump mémoire pour analyse
+
+sources:
+  - query: |
+      -- Monitoring continu des détections critiques
+      LET critical_detections <= SELECT * FROM watch_monitoring(
+        artifact="Custom.Forensic.YaraScan.Advanced"
+      ) WHERE Priority = "CRITICAL"
+      
+      -- Actions automatisées pour détections critiques
+      LET automated_response <= SELECT *,
+        -- Isolation du fichier
+        if(condition=AutoIsolate,
+           then=upload(file=OSPath,
+                      name=format(format="quarantine/%v_%v", 
+                                args=[MD5, timestamp()])),
+           else=null) as QuarantinePath,
+        
+        -- Dump mémoire si processus actif
+        if(condition=CollectMemoryDump AND ActivePid,
+           then=collect(artifact="Windows.Memory.Acquisition",
+                       args=dict(pid=ActivePid)),
+           else=null) as MemoryDump,
+        
+        -- Collecte du contexte réseau
+        netstat(pid=ActivePid) as NetworkConnections,
+        
+        -- Timeline d'activité
+        timeline(path=dirname(path=OSPath),
+                start_time=timestamp - 86400,
+                end_time=timestamp) as ActivityTimeline
+                
+      FROM critical_detections
+      
+      -- Notification et logging
+      SELECT *,
+             log(message=format(format="CRITICAL YARA DETECTION: %v on %v",
+                               args=[Rule, OSPath])) as LogEntry,
+             
+             -- Envoi de notification (webhook/SIEM)
+             http_client(url="https://your-siem/api/alerts",
+                        method="POST",
+                        headers=dict(`Content-Type`="application/json"),
+                        data=serialize(item=_value, format="json")) as SIEMAlert
+                        
+      FROM automated_response

@@ -1,0 +1,71 @@
+# Dépendances Python pour l'intégration Yara
+# Velociraptor & Cortex XDR
+
+# Requêtes HTTP
+requests>=2.31.0
+
+# Manipulation JSON
+jsonschema>=4.19.0
+
+# Logging avancé
+structlog>=23.1.0
+
+# Validation des données
+pydantic>=2.4.0
+
+# Cryptographie
+cryptography>=41.0.0
+
+# Parsing YAML
+PyYAML>=6.0.1
+
+# Manipulation de fichiers
+pathlib2>=2.3.7
+
+# Utilitaires système
+psutil>=5.9.0
+
+# Tests
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# Linting et formatage
+black>=23.7.0
+flake8>=6.0.0
+mypy>=1.5.0
+
+# Documentation
+sphinx>=7.1.0
+sphinx-rtd-theme>=1.3.0
+
+# Monitoring et métriques
+prometheus-client>=0.17.0
+
+# Intégration SIEM
+elasticsearch>=8.9.0
+splunk-sdk>=1.7.0
+
+# Threat Intelligence
+vt-py>=0.18.0
+abuseipdb>=0.1.0
+
+# Utilitaires de sécurité
+pefile>=2023.2.7
+yara-python>=4.3.0
+
+# Async support
+aiohttp>=3.8.5
+asyncio-mqtt>=0.13.0
+
+# Configuration
+python-dotenv>=1.0.0
+configparser>=6.0.0
+
+# Utilitaires de date
+python-dateutil>=2.8.2
+
+# Compression
+lz4>=4.3.0
+
+# Hachage
+hashlib-compat>=1.0.0
